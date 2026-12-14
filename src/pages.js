@@ -261,9 +261,24 @@ $('form').addEventListener('submit', async (e) => {
   } catch { msg.className = 'err'; msg.textContent = '連線失敗，再試一次 Network error, try again'; }
   $('save').disabled = false;
 });
-const bought = $('bought');
-if (bought) bought.addEventListener('change', async () => {
-  await fetch(location.pathname + '/bought', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({bought: bought.checked})});
+`;
+
+// The matched page has no wish form, so it gets its own script.
+const BOUGHT_JS = `
+const bought = document.getElementById('bought');
+const note = document.getElementById('boughtMsg');
+bought.addEventListener('change', async () => {
+  const want = bought.checked;
+  bought.disabled = true; note.className = 'muted'; note.textContent = '儲存中… Saving…';
+  let ok = false;
+  try {
+    const r = await fetch(location.pathname + '/bought', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({bought: want})});
+    ok = r.ok && (await r.json()).ok;
+  } catch {}
+  if (!ok) bought.checked = !want;
+  note.className = ok ? 'ok' : 'err';
+  note.textContent = !ok ? '沒有存成功，請再按一次 Not saved, please try again' : want ? '已記錄 ✓ 首頁會顯示你買好了 Saved' : '已取消 Unticked';
+  bought.disabled = false;
 });
 `;
 
@@ -295,6 +310,7 @@ export function invitePage({ me, status, recipient, settings }) {
 <div class="gift"><p style="margin:0 0 6px"><b>${bi("一位神秘朋友", "A mystery friend")}</b></p>
 <p class="muted" style="margin:0 0 8px">${bi("下面是對方的 Wish List。請買這裡面的東西（CA$40 以上）。", "Here is their wish list. Buy something from it (CA$40 or more).")}</p>${renderWish(rw)}</div>
 <label class="choice" style="margin-top:14px"><input type="checkbox" id="bought" ${me.bought ? "checked" : ""}><span>${bi("我買好了", "I’ve bought it")}</span></label>
+<p id="boughtMsg" role="status"></p>
 <p class="muted">${bi("請保密，活動當天再揭曉！別忘了另外準備壞禮物（CA$10 以下、不過期、全新未拆封）。", "Keep it secret until the party! Also bring a bad gift (under CA$10, no expiry, new and sealed).")}</p></section>
 <details class="card"><summary>${bi("我自己的 Wish List", "My own wish list")}</summary>${renderWish(wish)}</details>`;
   } else {
@@ -307,7 +323,7 @@ ${wishForm(wish)}</section>`;
   const body = `${head}${matched ? main + progress : progress + main}${rulesCard()}${eventCard(settings)}
 <footer><a href="/" style="color:#cfe3d6">${bi("看大家的進度", "See everyone’s progress")}</a></footer>
 <script type="application/json" id="init">${jsonForScript(data)}</script>`;
-  return layout("你的聖誕禮物頁 Your gift page", body, INVITE_JS);
+  return layout("你的聖誕禮物頁 Your gift page", body, matched ? BOUGHT_JS : INVITE_JS);
 }
 
 const ADMIN_JS = `

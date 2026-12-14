@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test/match.test.mjs",
+    "test": "node test/match.test.mjs && node test/page.test.mjs",
     "build": "npx -y esbuild@0.25 src/index.js --bundle --format=esm --outfile=public/_worker.js",
     "dev": "npm run build && npx wrangler@4 pages dev",
     "deploy": "npm run build && npx wrangler@4 pages deploy",
